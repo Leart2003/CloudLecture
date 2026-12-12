@@ -57,6 +57,7 @@ public class SummaryService : ISummaryService
         {
             _logger.LogError(ex, "Summary failed for video {Id}", videoId);
             video.SummaryStatus = "Failed";
+            video.Summary = "ERROR: " + ex.Message;
         }
 
         await _context.SaveChangesAsync();
