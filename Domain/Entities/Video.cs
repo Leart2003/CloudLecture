@@ -14,6 +14,10 @@ namespace Domain.Entities
         public int UploadedByUserId { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+        public string? Transcript { get; set; }
+        public string? Summary { get; set; }
+        public string SummaryStatus { get; set; } = "None";
+
         public List<VideoVersion> Versions { get; set; } = new();
     }
 }
