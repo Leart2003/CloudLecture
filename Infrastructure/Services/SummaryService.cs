@@ -8,9 +8,10 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using static System.Net.WebRequestMethods;
+using Microsoft.EntityFrameworkCore;
 
 
- 
+
 
 namespace Infrastructure.Services
 {
@@ -34,10 +35,34 @@ namespace Infrastructure.Services
                 new AuthenticationHeaderValue("Bearer", _config["Groq:ApiKey"]);
         }
 
-        public Task<Video?> GenerateSummary(int videoId)
+        public async Task<Video?> GenerateSummary(int videoId)
         {
-            throw new NotImplementedException();
-        }
+            var video = await _context.Videos.FirstOrDefaultAsync(v => v.Id == videoId);
+
+            if (video is null)
+                return null;
+
+            video.SummaryStatus = "Processing";
+            await _context.SaveChangesAsync();
+
+            try
+            {
+                var transcript = await Transcribe(video);
+                var summary = await Summarize(transcript);
+
+                video.Transcript = transcript;
+                video.Summary = summary;
+                video.SummaryStatus = "Ready";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Summary failed for video {Id}", videoId);
+                video.SummaryStatus = "Failed";
+            }
+
+            await _context.SaveChangesAsync();
+            return video;
+                }
 
         private async Task<string> Transcribe(Video video)
         {
