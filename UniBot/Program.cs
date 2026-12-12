@@ -5,6 +5,7 @@ using Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Register services
@@ -15,6 +16,7 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddScoped<IVideoService, VideoService>();
 builder.Services.AddScoped<IAuthInterface, AuthService>();
+builder.Services.AddHttpClient<ISummaryService, SummaryService>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
