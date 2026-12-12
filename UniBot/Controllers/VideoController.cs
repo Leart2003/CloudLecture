@@ -1,7 +1,8 @@
-﻿using System.Security.Claims;
-using Application.Interfaces;
+﻿using Application.Interfaces;
+using Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace CloudLecture.Controllers
 {
@@ -10,15 +11,17 @@ namespace CloudLecture.Controllers
     public class VideosController : ControllerBase
     {
         private readonly IVideoService _videoService;
+        private readonly ISummaryService _summaryService;
 
-        public VideosController(IVideoService videoService)
+        public VideosController(IVideoService videoService, ISummaryService summaryService)
         {
             _videoService = videoService;
+            _summaryService = summaryService;
         }
 
         [Authorize(Roles = "Professor")]
         [HttpPost("upload")]
-        [RequestSizeLimit(524_288_000)] // 500 MB
+        [RequestSizeLimit(524_288_000)] 
         [RequestFormLimits(MultipartBodyLengthLimit = 524_288_000)]
         public async Task<IActionResult> Upload(IFormFile file, [FromForm] string title, [FromForm] string? description)
         {
@@ -125,6 +128,24 @@ namespace CloudLecture.Controllers
 
             await _videoService.DeleteVideo(id);
             return NoContent();
+        }
+        [Authorize(Roles = "Professor")]
+        [HttpPost("{id}/summary")]
+        public async Task<IActionResult> GenerateSummary(int id)
+        {
+            var existing = await _videoService.GetVideoById(id);
+
+            if (existing is null)
+                return NotFound();
+
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            if (existing.UploadedByUserId != userId)
+                return Forbid();
+
+            var video = await _summaryService.GenerateSummary(id);
+
+            return Ok(new { video!.Id, video.SummaryStatus, video.Summary });
         }
     }
 }
